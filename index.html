@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Shop Money Manager</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--text:#1e293b;--line:#e2e8f0;color-scheme:light}
+body.dark{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--line:#334155;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:18px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--text);padding-bottom:96px}
+header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;padding:14px 16px;font-weight:800;font-size:1.25rem}
+header div{display:flex;gap:6px}
+header button{width:auto;min-width:46px;background:#ffffff26;border-color:#ffffff40;color:#fff}
+button,input,select{font:inherit;width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--text);min-width:0}
+button{font-weight:700;cursor:pointer}
+.save{background:#2563eb;border-color:#2563eb;color:#fff}
+main{max-width:900px;margin:auto;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.tile{border-radius:14px;padding:14px 8px;text-align:center;background:var(--c,var(--card));border:1px solid var(--line);color:var(--t,var(--text))}
+.tile b{display:block;font-size:1.3rem;overflow-wrap:anywhere}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
+.menu button{padding:16px 4px;border-radius:16px;font-size:.85rem}
+.menu i,footer i{display:block;font-style:normal;font-size:1.8rem}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+label{font-weight:600;display:block}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+td button{width:auto;padding:4px 10px}
+footer{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+footer button{border:0;font-size:.8rem;padding:6px}
+footer button.on{color:#3b82f6}
+</style>
+</head>
+<body>
+<header><span id="title"></span><div id="tools"></div></header>
+<main id="main"></main>
+<footer id="nav"></footer>
+<script>
+// key: [English, Nepali, Hindi]
+const T={app:['Shop Money Manager','पसल हिसाब','दुकान हिसाब'],Home:['Home','गृह','होम'],Products:['Products','सामान','सामान'],
+Sales:['Sales','बिक्री','बिक्री'],Purchases:['Purchases','खरिद','खरीद'],Expenses:['Expenses','खर्च','खर्च'],Customers:['Customers','ग्राहक','ग्राहक'],
+CreditPayments:['Credit received','उधारो असुली','उधार वसूली'],Suppliers:['Suppliers','आपूर्तिकर्ता','आपूर्तिकर्ता'],SupplierPayments:['Supplier payment','आपूर्तिकर्ता भुक्तानी','आपूर्तिकर्ता भुगतान'],
+ExpiryTracking:['Expiry','म्याद','समाप्ति'],Notes:['Notes','नोट','नोट'],Settings:['Settings','सेटिङ','सेटिंग'],
+Date:['Date','मिति','तारीख'],ProductName:['Product name','सामानको नाम','सामान का नाम'],ProductID:['Product','सामान','सामान'],Category:['Category','वर्ग','श्रेणी'],
+Unit:['Unit','इकाई','इकाई'],CurrentRate:['Sale rate','बिक्री दर','बिक्री दर'],Opening:['Opening stock / balance','सुरुको स्टक / बाँकी','शुरुआती स्टॉक / बकाया'],
+MinStockLevel:['Minimum stock','न्यूनतम स्टक','न्यूनतम स्टॉक'],Quantity:['Quantity','परिमाण','मात्रा'],Rate:['Rate','दर','दर'],Discount:['Discount','छुट','छूट'],
+PaymentMode:['Payment','भुक्तानी','भुगतान'],CustomerID:['Customer','ग्राहक','ग्राहक'],SupplierID:['Supplier','आपूर्तिकर्ता','आपूर्तिकर्ता'],
+Name:['Name','नाम','नाम'],Phone:['Phone','फोन','फोन'],Address:['Address','ठेगाना','पता'],Amount:['Amount','रकम','राशि'],Notes_:['Remarks','कैफियत','टिप्पणी'],
+ExpiryDate:['Expiry date','म्याद सकिने मिति','समाप्ति तारीख'],Title:['Title','शीर्षक','शीर्षक'],Content:['Details','विवरण','विवरण'],
+StockQty:['Stock','स्टक','स्टॉक'],Balance:['Balance due','बाँकी रकम','बकाया'],Total:['Total','जम्मा','कुल'],
+Save:['Save','सुरक्षित गर्नुहोस्','सहेजें'],From:['From','देखि','से'],To:['To','सम्म','तक'],Low:['Low stock','कम स्टक','कम स्टॉक'],
+Due:['Credit to collect','उठाउनुपर्ने उधारो','वसूलना बाकी'],Pay:['To pay suppliers','आपूर्तिकर्तालाई तिर्नुपर्ने','आपूर्तिकर्ता को देना'],
+Shop:['Shop name','पसलको नाम','दुकान का नाम'],Vat:['VAT % (0 = off)','भ्याट % (० = बन्द)','वैट % (0 = बंद)'],Url:['Sync web app URL','सिंक URL','सिंक URL'],Key:['Secret key','गोप्य कुञ्जी','गुप्त कुंजी'],
+Sync:['Sync to Google Sheet','Google Sheet मा पठाउनुहोस्','Google Sheet में भेजें'],Backup:['Download backup','ब्याकअप डाउनलोड','बैकअप डाउनलोड'],Restore:['Restore backup','ब्याकअप फर्काउनुहोस्','बैकअप वापस लाएँ'],
+SalesReturns:['Sales return','बिक्री फिर्ता','बिक्री वापसी'],PurchaseReturns:['Purchase return','खरिद फिर्ता','खरीद वापसी'],StockAdjustments:['Stock adjust','स्टक मिलान','स्टॉक समायोजन'],DailyClosing:['Daily closing','दैनिक हिसाब बन्द','दैनिक समापन'],
+BillNo:['Bill no (same for more items)','बिल नं (थप सामानका लागि उही)','बिल नं (और सामान के लिए वही)'],Reason:['Reason','कारण','कारण'],Difference:['Change (+ or -)','फरक (+ वा -)','बदलाव (+ या -)'],OpeningCash:['Opening cash','सुरुको नगद','शुरुआती नकद'],ClosingCash:['Closing cash','अन्तिम नगद','अंतिम नकद'],
+Menu:['Quick Menu','द्रुत मेनु','त्वरित मेनू'],Reports:['Reports','रिपोर्ट','रिपोर्ट'],Today:['Today','आज','आज'],Cash_:['Cash sales','नगद बिक्री','नकद बिक्री'],CreditS:['Credit sales','उधारो बिक्री','उधार बिक्री'],
+Net:['Net cash','नगद बाँकी','शुद्ध नकद'],Profit:['Month profit','महिनाको नाफा','महीने का लाभ'],Value:['Stock value','स्टक मूल्य','स्टॉक मूल्य'],Expired:['Expired items','म्याद सकिएका','समाप्त सामान'],Recent:['Recent sales','भर्खरका बिक्री','हाल की बिक्री'],Search:['Search','खोजी','खोजें'],Install:['Install app','एप इन्स्टल गर्नुहोस्','ऐप इंस्टॉल करें'],
+Login:['Sign in with Gmail','Gmail बाट लगइन','Gmail से लॉगिन'],Logout:['Sign out','लगआउट','लॉगआउट'],Update:['Update backup','ब्याकअप अपडेट','बैकअप अपडेट'],
+Sure:['Delete this record?','यो रेकर्ड मेट्ने?','यह रिकॉर्ड हटाएं?'],Cash:['Cash','नगद','नकद'],Credit:['Credit','उधारो','उधार']};
+const F={Products:'ProductName Category Unit CurrentRate Opening MinStockLevel',
+Sales:'BillNo Date ProductID Quantity Rate Discount PaymentMode CustomerID',
+Purchases:'Date ProductID Quantity Rate PaymentMode SupplierID',
+Expenses:'Date Category Amount Notes',Customers:'Name Phone Address Opening',CreditPayments:'Date CustomerID Amount Notes',
+Suppliers:'Name Phone Address Opening',SupplierPayments:'Date SupplierID Amount Notes',
+ExpiryTracking:'ProductID Quantity ExpiryDate',Notes:'Date Title Content',SalesReturns:'Date ProductID Quantity Rate CustomerID Reason',PurchaseReturns:'Date ProductID Quantity Rate SupplierID Reason',
+StockAdjustments:'Date ProductID Difference Reason',DailyClosing:'Date OpeningCash Notes'};
+const ID={Products:'ProductID',Sales:'SaleID',Purchases:'PurchaseID',Expenses:'ExpenseID',Customers:'CustomerID',CreditPayments:'PaymentID',Suppliers:'SupplierID',SupplierPayments:'PaymentID',ExpiryTracking:'ExpiryID',Notes:'NoteID',SalesReturns:'ReturnID',PurchaseReturns:'ReturnID',StockAdjustments:'AdjustID',DailyClosing:'CloseID'};
+const NUM='CurrentRate Opening MinStockLevel Quantity Rate Discount Amount Difference OpeningCash';
+let db={lang:0,shop:'',vat:0,url:'',key:'',deleted:[]},page='Home';
+Object.keys(F).forEach(k=>db[k]=[]);
+try{Object.assign(db,JSON.parse(localStorage.getItem('shop')||'{}'))}catch(e){alert(e.message)}
+const $=id=>document.getElementById(id);
+const t=k=>T[k]?T[k][db.lang]:k;
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const save=()=>{try{localStorage.setItem('shop',JSON.stringify(db))}catch(e){alert(e.message)}window.cloudPush&&cloudPush()};
+const sum=(a,f)=>a.reduce((s,r)=>s+(+f(r)||0),0);
+const by=(list,field,id)=>db[list].filter(r=>String(r[field])===String(id));
+const qty=(l,p)=>sum(by(l,'ProductID',p.ProductID),x=>l==='StockAdjustments'?x.Difference:x.Quantity);
+const stock=p=>qty('SalesReturns',p)-qty('PurchaseReturns',p)+qty('StockAdjustments',p)+ +p.Opening+sum(by('Purchases','ProductID',p.ProductID),r=>r.Quantity)-sum(by('Sales','ProductID',p.ProductID),r=>r.Quantity);
+const owes=c=>+c.Opening-sum(by('SalesReturns','CustomerID',c.CustomerID),x=>x.Total)+sum(by('Sales','CustomerID',c.CustomerID).filter(r=>r.PaymentMode==='Credit'),r=>r.Total)-sum(by('CreditPayments','CustomerID',c.CustomerID),r=>r.Amount);
+const owed=s=>+s.Opening-sum(by('PurchaseReturns','SupplierID',s.SupplierID),x=>x.Total)+sum(by('Purchases','SupplierID',s.SupplierID).filter(r=>r.PaymentMode==='Credit'),r=>r.Total)-sum(by('SupplierPayments','SupplierID',s.SupplierID),r=>r.Amount);
+function cashDay(d){
+  const day=(k,f,g)=>sum(db[k].filter(x=>x.Date===d&&(!g||g(x))),f);
+  const c={TotalSales:day('Sales',x=>x.Total),TotalCashSales:day('Sales',x=>x.Total,x=>x.PaymentMode==='Cash'),TotalPurchase:day('Purchases',x=>x.Total),
+  TotalExpense:day('Expenses',x=>x.Amount),SupplierPayments:day('SupplierPayments',x=>x.Amount),CreditReceived:day('CreditPayments',x=>x.Amount)};
+  c.TotalCreditSales=c.TotalSales-c.TotalCashSales;
+  c.flow=c.TotalCashSales+c.CreditReceived-c.TotalExpense-c.SupplierPayments-day('Purchases',x=>x.Total,x=>x.PaymentMode==='Cash')
+   -day('SalesReturns',x=>x.Total,x=>!x.CustomerID)+day('PurchaseReturns',x=>x.Total,x=>!x.SupplierID);
+  return c;
+}
+const LINK={ProductID:['Products','ProductName'],CustomerID:['Customers','Name'],SupplierID:['Suppliers','Name']};
+const nameOf=(f,id)=>by(LINK[f][0],f,id).map(r=>r[LINK[f][1]])[0]||'';
+
+const ICON={Home:'🏠',Menu:'🔳',Settings:'⚙️',Products:'📦',Sales:'🛒',Purchases:'🚚',Expenses:'👛',Customers:'👥',CreditPayments:'💰',Suppliers:'🏢',SupplierPayments:'💵',ExpiryTracking:'⏰',Notes:'📝',SalesReturns:'↩️',PurchaseReturns:'↪️',StockAdjustments:'⚖️',DailyClosing:'📅',Reports:'📊'};
+let installEvent=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;draw()});
+addEventListener('online',()=>draw());addEventListener('offline',()=>draw());
+const go=p=>{page=p;draw();scrollTo(0,0)};
+const btn=p=>`<button class="${p===page?'on':''}" onclick="go('${p}')"><i>${ICON[p]}</i>${t(p)}</button>`;
+const money=v=>'Rs '+(+v).toLocaleString('en-IN',{maximumFractionDigits:2});
+const tile=(k,v,c)=>`<div class="tile" ${c?`style="--c:${c};--t:#0f172a"`:''}>${t(k)}<b>${v}</b></div>`;
+let typing=false;
+addEventListener('input',()=>typing=true);
+function draw(){
+  typing=false;
+  document.documentElement.lang=['en','ne','hi'][db.lang];
+  document.body.className=db.dark?'dark':'';
+  $('title').textContent=(navigator.onLine?'':'📴 ')+(db.shop||t('app'));
+  $('tools').innerHTML=(installEvent?`<button onclick="installEvent.prompt();installEvent=null;draw()">⬇ ${t('Install')}</button>`:'')+`<button onclick="db.dark=!db.dark;save();draw()">${db.dark?'☀️':'🌙'}</button>`;
+  $('nav').innerHTML=['Home','Menu','Settings'].map(btn).join('');
+  $('main').innerHTML=page==='Home'?home():page==='Menu'?`<div class="menu">${[...Object.keys(F),'Reports'].map(btn).join('')}</div>`:page==='Settings'?settings():page==='Reports'?
+    '<div class="card grid">'+['From','To'].map(k=>`<label>${t(k)}<input type="date" id="${k}" value="${today()}" onchange="report()"></label>`).join('')+'</div><div class="tiles" id="rep"></div>':formPage();
+  if(page==='Reports')report();
+}
+function home(){
+  const c=cashDay(today()),m=today().slice(0,7),month=(k,f)=>sum(db[k].filter(x=>x.Date.startsWith(m)),f);
+  const low=db.Products.filter(p=>stock(p)<=+p.MinStockLevel);
+  const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  return `<div class="card"><h3>📅 ${t('Today')} - ${today()}</h3><div class="tiles">
+  ${tile('Sales',money(c.TotalSales),'#bbf7d0')+tile('Cash_',money(c.TotalCashSales),'#bfdbfe')+tile('CreditS',money(c.TotalCreditSales),'#fde68a')+tile('Expenses',money(c.TotalExpense),'#fecaca')+tile('Net',money(c.flow),'#a5f3fc')
+  +tile('Profit',money(month('Sales',x=>x.Total)-month('Purchases',x=>x.Total)-month('Expenses',x=>x.Amount)),'#e9d5ff')}</div></div>
+  <div class="card"><div class="tiles">${['Products','Customers','Suppliers'].map(k=>tile(k,db[k].length)).join('')+tile('Value',money(sum(db.Products,p=>stock(p)*p.CurrentRate)))}</div>
+  ${row(t('Due'),money(sum(db.Customers,owes)))+row(t('Pay'),money(sum(db.Suppliers,owed)))+row(t('Expired'),db.ExpiryTracking.filter(x=>x.ExpiryDate<today()).length)}</div>
+  ${low.length?`<div class="card"><h3>⚠️ ${t('Low')}</h3>${low.map(p=>row(esc(p.ProductName),stock(p))).join('')}</div>`:''}
+  <div class="card"><h3>🕘 ${t('Recent')}</h3>${db.Sales.slice(-5).reverse().map(x=>row(esc(nameOf('ProductID',x.ProductID)),money(x.Total))).join('')||'-'}</div>`;
+}
+function report(){
+  const r=k=>db[k].filter(x=>x.Date>=$('From').value&&x.Date<=$('To').value);
+  $('rep').innerHTML=[['Sales','Total'],['Purchases','Total'],['Expenses','Amount'],['CreditPayments','Amount'],['SupplierPayments','Amount'],['SalesReturns','Total']]
+  .map(([k,f])=>tile(k,money(sum(r(k),x=>x[f])))).join('');
+}
+function find(q){q=q.toLowerCase();document.querySelectorAll('tr+tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(q))}
+function field(f){
+  const l=t(page==='Expenses'&&f==='Notes'||f==='Notes'?'Notes_':f);
+  let input;
+  if(LINK[f])input=`<select name="${f}" ${f==='ProductID'?'required onchange="fillRate(this.value)"':''}><option value=""></option>${db[LINK[f][0]].map(r=>`<option value="${r[f]}">${esc(r[LINK[f][1]])}</option>`).join('')}</select>`;
+  else if(f==='PaymentMode')input=`<select name="${f}">${['Cash','Credit'].map(v=>`<option value="${v}">${t(v)}</option>`).join('')}</select>`;
+  else{
+    const type=f.includes('Date')?'date':NUM.includes(f)?'number':'text';
+    const need=/Name|Title|Difference|OpeningCash|Quantity|Rate|Amount|Date/.test(f)?'required':'';
+    input=`<input name="${f}" type="${type}" step="any" ${need} value="${f==='Date'?today():f==='Opening'||f==='Discount'?0:''}">`;
+  }
+  return `<label>${l}${input}</label>`;
+}
+function fillRate(id){const r=document.querySelector('[name=Rate]'),p=by('Products','ProductID',id)[0];if(r&&p&&page.startsWith('Sales'))r.value=p.CurrentRate}
+function formPage(){
+  const cols=F[page].split(' ').filter(c=>c!=='Opening');
+  const extra={Products:['StockQty',stock],Customers:['Balance',owes],Suppliers:['Balance',owed],Sales:['Total',r=>r.Total],SalesReturns:['Total',r=>r.Total],PurchaseReturns:['Total',r=>r.Total],DailyClosing:['ClosingCash',r=>r.ClosingCash],Purchases:['Total',r=>r.Total]}[page];
+  const cell=(r,c)=>LINK[c]?nameOf(c,r[c]):c==='PaymentMode'?t(r[c]):r[c];
+  return `<h2>${ICON[page]} ${t(page)}</h2><form class="card grid" onsubmit="add(event)">${F[page].split(' ').map(field).join('')}<button class="save">${t('Save')}</button></form>
+  <input placeholder="🔍 ${t('Search')}" oninput="find(this.value)">
+  <div class="scroll"><table><tr>${cols.map(c=>`<th>${t(c==='Notes'?'Notes_':c)}</th>`).join('')}${extra?`<th>${t(extra[0])}</th>`:''}<th></th></tr>
+  ${db[page].slice().reverse().map(r=>`<tr>${cols.map(c=>`<td>${esc(cell(r,c))}</td>`).join('')}${extra?`<td>${esc(extra[1](r))}</td>`:''}<td><button onclick="del(${r[ID[page]]})">✕</button></td></tr>`).join('')}</table></div>`;
+}
+function add(e){
+  e.preventDefault();
+  const r=Object.fromEntries(new FormData(e.target));
+  if(r.PaymentMode==='Credit'&&!(page==='Sales'?r.CustomerID:r.SupplierID))return alert(t(page==='Sales'?'CustomerID':'SupplierID')+'?');
+  if('CustomerID' in r&&page==='CreditPayments'&&!r.CustomerID||page==='SupplierPayments'&&!r.SupplierID)return alert('?');
+  r[ID[page]]=Date.now();
+  if(page==='DailyClosing'){
+    if(db.DailyClosing.some(x=>x.Date===r.Date))return alert(r.Date+' ✓');
+    const c=cashDay(r.Date);r.ClosingCash=+(+r.OpeningCash+c.flow).toFixed(2);delete c.flow;Object.assign(r,c);
+  }
+  if('Quantity' in r&&'Rate' in r){
+    const net=r.Quantity*r.Rate-(+r.Discount||0);
+    if(page==='Sales'){r.VAT=+(net*db.vat/100).toFixed(2);r.BillNo=r.BillNo.trim()||'BILL-'+r[ID[page]]}
+    r.Total=+(net+(r.VAT||0)).toFixed(2);
+  }
+  db[page].push(r);save();draw();
+  if(page==='Sales'){const f=document.querySelector('form');['BillNo','CustomerID','PaymentMode','Date'].forEach(k=>f[k].value=r[k]||'');}
+}
+function del(id){
+  if(!confirm(t('Sure')))return;
+  db[page]=db[page].filter(r=>r[ID[page]]!==id);
+  db.deleted.push({sheet:page,id});if(page==='Sales')db.deleted.push({sheet:'Bills',id});save();draw();
+}
+function settings(){
+  return `<div class="card grid">
+  <label>Language / भाषा<select onchange="db.lang=+this.value;save();draw()">${['English','नेपाली','हिन्दी'].map((n,i)=>`<option value="${i}" ${i===db.lang?'selected':''}>${n}</option>`).join('')}</select></label>
+  ${[['shop','Shop'],['vat','Vat'],['url','Url'],['key','Key']].map(([k,l])=>`<label>${t(l)}<input value="${esc(db[k])}" onchange="db.${k}=this.value.trim();db.setAt=Date.now();save();draw()"></label>`).join('')}
+  <button class="save" onclick="sync(true)">${t('Sync')} ${syncNote}</button><button onclick="updateBackup()">${t('Update')}</button><button onclick="backup()">${t('Backup')}</button>
+  <label>${t('Restore')}<input type="file" accept=".json" onchange="restore(this.files[0])"></label></div>`;
+}
+function backup(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
+  a.download='shop-backup-'+today()+'.json';a.click();
+}
+async function restore(file){
+  try{Object.assign(db,JSON.parse(await file.text()));save();draw()}catch(e){alert(e.message)}
+}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+addEventListener('load',()=>draw());
+</script>
+<script src="sync.js"></script>
+</body>
+</html>
